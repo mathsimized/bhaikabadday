@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday Saad! 🎂</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #111;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      color: #fff;
+    }
+
+    #slideshow {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: #111;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      z-index: 0;
+    }
+    .slide.active {
+      opacity: 1;
+      z-index: 1;
+    }
+
+    .slide img, .slide video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .slide-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 30px 30px 50px;
+      background: linear-gradient(rgba(0,0,0,0.75), transparent);
+      text-align: center;
+      pointer-events: none;
+    }
+    .slide-overlay p {
+      font-size: clamp(1.2rem, 4.5vw, 2.4rem);
+      font-weight: 600;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.9);
+      line-height: 1.4;
+    }
+
+    #progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #f7971e, #ffd200);
+      z-index: 100;
+      width: 0%;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 14px;
+      z-index: 50;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    #slideshow:hover .controls { opacity: 1; }
+
+    .controls button {
+      background: rgba(255,255,255,0.12);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .controls button:hover { background: rgba(255,255,255,0.3); }
+
+    #slideCounter {
+      position: fixed;
+      top: 16px; right: 20px;
+      color: rgba(255,255,255,0.5);
+      font-size: 0.85rem;
+      z-index: 50;
+      background: rgba(0,0,0,0.5);
+      padding: 5px 14px;
+      border-radius: 20px;
+    }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #111;
+      z-index: 200;
+      transition: opacity 0.6s;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    #loader .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #333;
+      border-top-color: #f7971e;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader p { margin-top: 16px; color: #888; font-size: 0.95rem; }
+
+    #startBtn {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.85);
+      z-index: 300;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s;
+    }
+    #startBtn.show { opacity: 1; pointer-events: all; }
+    #startBtn .icon {
+      font-size: 4rem;
+      width: 100px; height: 100px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    #startBtn p { font-size: 1.2rem; color: #ccc; }
+  </style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="spinner"></div>
+  <p>Loading slideshow...</p>
+</div>
+
+<div id="startBtn">
+  <div class="icon">▶</div>
+  <p>Click to start with sound</p>
+</div>
+
+<audio id="bgMusic" loop preload="auto"></audio>
+
+<div id="slideshow">
+  <div id="progress"></div>
+  <div id="slideCounter">1 / 1</div>
+  <div class="controls">
+    <button id="prevBtn">◀</button>
+    <button id="pauseBtn">⏸</button>
+    <button id="nextBtn">▶</button>
+    <button id="musicBtn" style="font-size:1rem;" title="Toggle music">🎵</button>
+  </div>
+</div>
+
+<script>
+  const slides = [
+    { type: "image", src: "1.PNG", duration: 4, text: "Cute hai na?" },
+    { type: "image", src: "2.JPG", duration: 4, text: "Sure..." },
+    { type: "image", src: "3.JPG", duration: 4, text: "from iphone to his clothing" },
+    { type: "image", src: "4.jpg", duration: 4, text: "sab change hogaya" },
+    { type: "image", src: "5.jpg", duration: 4, text: "But from inside, still the most retarded creature to ever exist" },
+    { type: "image", src: "6.PNG", duration: 4, text: "Creature? yeah cz even the AI refused to recognise this person as a human" },
+    { type: "video", src: "7.MP4", duration: 0, text: "zara memory recap hojaye?" },
+    { type: "video", src: "8.MP4", duration: 0, text: "chori karna..." },
+    { type: "video", src: "9.MP4", duration: 0, text: "school property ko f*ck karna" },
+    { type: "video", src: "10.mov", duration: 0, text: "Bahar se boht khush" },
+    { type: "video", src: "11.MP4", duration: 0, text: "Inner person koi nahi janta iska..." },
+    { type: "image", src: "12.jpg", duration: 5, text: "but dw i have something reserved for this guy" },
+    { type: "video", src: "13.mp4", duration: 0, text: "ye kabhi class disturb nhi karta tha" },
+    { type: "video", src: "14.mov", duration: 0, text: "ok nvm..." },
+    { type: "image", src: "15.jpg", duration: 10, text: "Happy Birthday to my jaan ka tota, khush reh abaad reh, yahan lambi nahi karni uski alag se story laga lenge" },
+  ];
+
+  const container = document.getElementById('slideshow');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progress');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const loader = document.getElementById('loader');
+  const startBtn = document.getElementById('startBtn');
+  const bgMusic = document.getElementById('bgMusic');
+  const musicBtn = document.getElementById('musicBtn');
+
+  let current = 0, timer = null, playing = true, started = false, musicOn = true;
+  let loadedCount = 0;
+  const MUSIC_VOLUME = 0.3;
+  const MUSIC_VOLUME_LOW = 0.08;
+
+  function allLoaded() {
+    loadedCount++;
+    if (loadedCount >= slides.length) {
+      loader.classList.add('hidden');
+      startBtn.classList.add('show');
+    }
+  }
+
+  slides.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'slide' + (i === 0 ? ' active' : '');
+    if (s.type === 'image') {
+      const img = document.createElement('img');
+      img.onload = allLoaded;
+      img.onerror = allLoaded;
+      img.src = s.src;
+      img.alt = '';
+      div.appendChild(img);
+    } else {
+      const video = document.createElement('video');
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.onloadeddata = allLoaded;
+      video.onerror = allLoaded;
+      video.src = s.src;
+      div.appendChild(video);
+    }
+    const overlay = document.createElement('div');
+    overlay.className = 'slide-overlay';
+    overlay.innerHTML = '<p>' + s.text + '</p>';
+    div.appendChild(overlay);
+    container.insertBefore(div, container.querySelector('.controls'));
+  });
+
+  function start() {
+    counter.textContent = '1 / ' + slides.length;
+    current = 0;
+    playSlide(0);
+  }
+
+  function playSlide(index) {
+    container.querySelectorAll('.slide').forEach((el, i) => el.classList.toggle('active', i === index));
+    counter.textContent = (index + 1) + ' / ' + slides.length;
+    progress.style.width = '0%';
+
+    const s = slides[index];
+    bgMusic.volume = s.type === 'video' ? MUSIC_VOLUME_LOW : MUSIC_VOLUME;
+    if (s.type === 'video') {
+      const video = container.querySelectorAll('.slide')[index].querySelector('video');
+      if (video) {
+        video.currentTime = 0;
+        video.play().catch(() => {});
+        video.onended = () => { if (playing) next(); };
+        video.ontimeupdate = () => {
+          if (video.duration) progress.style.width = (video.currentTime / video.duration * 100) + '%';
+        };
+      }
+    } else {
+      progress.style.transition = 'none';
+      progress.style.width = '0%';
+      requestAnimationFrame(() => {
+        progress.style.transition = 'width ' + s.duration + 's linear';
+        progress.style.width = '100%';
+      });
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (playing) next(); }, s.duration * 1000);
+    }
+  }
+
+  function next() {
+    clearTimeout(timer);
+    const all = container.querySelectorAll('.slide');
+    all[current]?.querySelector('video')?.pause();
+    current = (current + 1) % slides.length;
+    playSlide(current);
+  }
+
+  function prev() {
+    clearTimeout(timer);
+    container.querySelectorAll('.slide')[current]?.querySelector('video')?.pause();
+    current = (current - 1 + slides.length) % slides.length;
+    playSlide(current);
+  }
+
+  function togglePause() {
+    playing = !playing;
+    pauseBtn.textContent = playing ? '⏸' : '▶';
+    const slide = slides[current];
+    if (slide.type === 'image') {
+      if (playing) { playSlide(current); } else { clearTimeout(timer); }
+    } else {
+      const video = container.querySelectorAll('.slide')[current]?.querySelector('video');
+      if (video) playing ? video.play() : video.pause();
+    }
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', next);
+  document.getElementById('prevBtn').addEventListener('click', prev);
+  pauseBtn.addEventListener('click', togglePause);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') next();
+    if (e.key === 'ArrowLeft') prev();
+    if (e.key === ' ') { e.preventDefault(); togglePause(); }
+  });
+
+  function toggleMusic() {
+    musicOn = !musicOn;
+    musicBtn.textContent = musicOn ? '🎵' : '🚫';
+    if (musicOn) {
+      bgMusic.play().catch(() => {});
+    } else {
+      bgMusic.pause();
+    }
+  }
+
+  musicBtn.addEventListener('click', toggleMusic);
+
+  startBtn.addEventListener('click', () => {
+    startBtn.classList.remove('show');
+    started = true;
+    bgMusic.volume = MUSIC_VOLUME;
+    bgMusic.src = 'song.mp3';
+    bgMusic.play().catch(() => {});
+    start();
+  });
+
+  let tx = 0;
+  container.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; });
+  container.addEventListener('touchend', (e) => {
+    const d = tx - e.changedTouches[0].clientX;
+    if (Math.abs(d) > 60) d > 0 ? next() : prev();
+  });
+</script>
+</body>
+</html>
