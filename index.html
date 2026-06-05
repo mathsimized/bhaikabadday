@@ -210,34 +210,22 @@
   const musicBtn = document.getElementById('musicBtn');
 
   let current = 0, timer = null, playing = true, started = false, musicOn = true;
-  let loadedCount = 0;
   const MUSIC_VOLUME = 0.3;
   const MUSIC_VOLUME_LOW = 0.08;
-
-  function allLoaded() {
-    loadedCount++;
-    if (loadedCount >= slides.length) {
-      loader.classList.add('hidden');
-      startBtn.classList.add('show');
-    }
-  }
 
   slides.forEach((s, i) => {
     const div = document.createElement('div');
     div.className = 'slide' + (i === 0 ? ' active' : '');
     if (s.type === 'image') {
       const img = document.createElement('img');
-      img.onload = allLoaded;
-      img.onerror = allLoaded;
+      img.loading = 'lazy';
       img.src = s.src;
       img.alt = '';
       div.appendChild(img);
     } else {
       const video = document.createElement('video');
       video.playsInline = true;
-      video.preload = 'auto';
-      video.onloadeddata = allLoaded;
-      video.onerror = allLoaded;
+      video.preload = 'metadata';
       video.src = s.src;
       div.appendChild(video);
     }
@@ -247,6 +235,9 @@
     div.appendChild(overlay);
     container.insertBefore(div, container.querySelector('.controls'));
   });
+
+  loader.classList.add('hidden');
+  startBtn.classList.add('show');
 
   function start() {
     counter.textContent = '1 / ' + slides.length;
